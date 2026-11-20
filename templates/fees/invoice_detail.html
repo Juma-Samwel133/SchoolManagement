@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Invoice {{ invoice.id }} · {{ school.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">{{ school.name }} · Fee invoice</p>
+        <h2 class="mb-1">{{ invoice.student.full_name }}</h2>
+        <p class="text-muted mb-0">{{ invoice.student.admission_number }} · {{ invoice.school_class.name }} · {{ invoice.term.name }} / {{ invoice.term.academic_year.name }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if invoice.balance > 0 %}<a class="btn btn-primary" href="{% url 'fees:payment-create' school.id invoice.id %}">Record payment</a>{% endif %}
+        <a class="btn btn-outline-secondary" href="{% url 'fees:invoice-list' school.id %}">Back to invoices</a>
+    </div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-md-3"><div class="card p-3"><span class="text-muted">Total</span><strong>KES {{ invoice.total_amount }}</strong></div></div>
+    <div class="col-md-3"><div class="card p-3"><span class="text-muted">Paid</span><strong>KES {{ invoice.paid_amount }}</strong></div></div>
+    <div class="col-md-3"><div class="card p-3"><span class="text-muted">Balance</span><strong>KES {{ invoice.balance }}</strong></div></div>
+    <div class="col-md-3"><div class="card p-3"><span class="text-muted">Due · status</span><strong>{{ invoice.due_date }} · {{ invoice.status|title }}</strong></div></div>
+</div>
+<div class="card p-4 mb-4">
+    <h3 class="h5">Invoice items</h3>
+    <div class="table-responsive">
+        <table class="table mb-0">
+            <thead><tr><th>Description</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>
+                {% for line in lines %}<tr><td>{{ line.description }}</td><td class="text-end">KES {{ line.amount }}</td></tr>
+                {% empty %}<tr><td colspan="2" class="text-muted">No line items.</td></tr>{% endfor %}
+            </tbody>
+            <tfoot><tr><th>Total</th><th class="text-end">KES {{ invoice.total_amount }}</th></tr></tfoot>
+        </table>
+    </div>
+</div>
+<div class="card p-4">
+    <h3 class="h5">Payment receipts</h3>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Receipt</th><th>Date</th><th>Channel</th><th>Reference</th><th>Received by</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>
+                {% for payment in payments %}
+                    <tr>
+                        <td><a href="{% url 'fees:payment-receipt' school.id payment.id %}">{{ payment.receipt_number }}</a></td><td>{{ payment.received_at|date:"Y-m-d H:i" }}</td>
+                        <td>{{ payment.get_channel_display }}</td><td>{{ payment.reference|default:"—" }}</td>
+                        <td>{{ payment.received_by|default:"Former user" }}</td><td class="text-end">KES {{ payment.amount }}</td>
+                    </tr>
+                {% empty %}<tr><td colspan="6" class="text-muted">No payments have been recorded.</td></tr>{% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

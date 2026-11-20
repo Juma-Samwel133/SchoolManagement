@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}Schools{% endblock %}
+{% block content %}
+<div class="card p-4">
+    <h3>School list</h3>
+    <table class="table mt-3">
+        <thead>
+            <tr><th>Name</th><th>Code</th><th>Type</th><th>County</th></tr>
+        </thead>
+        <tbody>
+            {% for school in schools %}
+                <tr>
+                    <td><a href="{% url 'organizations:dashboard' %}?school_id={{ school.id }}">{{ school.name }}</a></td>
+                    <td>{{ school.code }}</td>
+                    <td>{{ school.school_type }}</td>
+                    <td>{{ school.county|default:'-' }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="4" class="text-center text-muted">No schools found.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

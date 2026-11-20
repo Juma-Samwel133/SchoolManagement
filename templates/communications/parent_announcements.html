@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% block title %}School announcements{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">Family portal</p>
+        <h2 class="mb-1">School announcements</h2>
+        <p class="text-muted mb-0">Updates from schools where your linked students are enrolled.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'students:guardian-portal' %}">Back to family portal</a>
+</div>
+<div class="row g-3">
+    {% for announcement in announcements %}
+        <div class="col-12">
+            <article class="card p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                        <span class="badge text-bg-primary mb-2">{{ announcement.school.name }}</span>
+                        <h3 class="h5 mb-1">{{ announcement.title }}</h3>
+                    </div>
+                    <time class="small text-muted" datetime="{{ announcement.created_at|date:'c' }}">{{ announcement.created_at|date:"M j, Y · g:i a" }}</time>
+                </div>
+                <p class="mb-0">{{ announcement.message|linebreaksbr }}</p>
+            </article>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="card p-4 text-center">
+                <h3 class="h5">No announcements yet</h3>
+                <p class="text-muted mb-0">New notices from your linked schools will appear here.</p>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

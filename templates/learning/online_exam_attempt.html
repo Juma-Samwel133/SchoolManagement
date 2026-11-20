@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}{{ exam.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <a href="{% url 'learning:course-detail' school.pk exam.course.pk %}" class="btn btn-link p-0 mb-2">← Back to course</a>
+  <div class="mb-4">
+    <h1 class="mb-1">{{ exam.title }}</h1>
+    <p class="text-muted mb-0">{{ exam.course.title }} · {{ exam.course.class_subject.school_class }}</p>
+  </div>
+
+  {% if exam.instructions %}
+    <div class="card p-4 mb-4">{{ exam.instructions|linebreaks }}</div>
+  {% endif %}
+
+  {% if attempt %}
+    <div class="card p-4">
+      <h2 class="h4">Exam submitted</h2>
+      <p class="mb-1">Your score is <strong>{{ attempt.score }} / {{ exam.maximum_score }}</strong>.</p>
+      <p class="text-muted mb-0">Submitted {{ attempt.submitted_at|date:"M d, Y H:i" }}</p>
+    </div>
+  {% elif is_not_open %}
+    <div class="alert alert-info">This exam opens {{ exam.opens_at|date:"M d, Y H:i" }}.</div>
+  {% elif is_closed %}
+    <div class="alert alert-warning">The closing time for this exam has passed.</div>
+  {% elif not questions %}
+    <div class="alert alert-warning">This exam does not have any questions yet. Please contact your teacher.</div>
+  {% else %}
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <fieldset class="card p-4 mb-3">
+          <legend class="h5">{{ forloop.counter }}. {{ field.label }}</legend>
+          {% for choice in field %}
+            <div class="form-check mb-2">
+              {{ choice.tag }}
+              <label class="form-check-label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label>
+            </div>
+          {% endfor %}
+          {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+        </fieldset>
+      {% endfor %}
+      {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+      <button class="btn btn-primary" type="submit">Submit exam</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

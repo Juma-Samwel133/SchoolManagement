@@ -1,0 +1,40 @@
+body {
+    background: linear-gradient(135deg, #eef5ff 0%, #f8fafc 100%);
+    color: #172b4d;
+    min-height: 100vh;
+}
+.card {
+    border-radius: 18px;
+    box-shadow: 0 8px 24px rgba(22, 35, 54, 0.07);
+}
+.btn-primary {
+    background: #0b2545;
+    border-color: #0b2545;
+}
+.btn-primary:hover {
+    background: #112f4d;
+    border-color: #112f4d;
+}
+input:not([type="checkbox"]):not([type="file"]),
+select,
+textarea {
+    display: block;
+    width: 100%;
+    padding: .5rem .75rem;
+    border: 1px solid #ced6e0;
+    border-radius: .5rem;
+    background: #fff;
+}
+input[type="checkbox"] {
+    margin-right: .4rem;
+}
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: #6ea8fe;
+    outline: 0;
+    box-shadow: 0 0 0 .2rem rgba(13, 110, 253, .15);
+}
+.text-muted {
+    color: #66758a !important;
+}

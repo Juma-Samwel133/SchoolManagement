@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}School events{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">Family portal</p>
+        <h2 class="mb-1">School events</h2>
+        <p class="text-muted mb-0">Upcoming dates from schools where your linked students receive updates.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'students:guardian-portal' %}">Back to family portal</a>
+</div>
+<div class="row g-3">
+    {% for event in events %}
+        <div class="col-12">
+            <article class="card p-4">
+                <div class="row g-3">
+                    <div class="col-3 col-md-2 text-center">
+                        <div class="text-uppercase small text-muted">{{ event.event_date|date:"M" }}</div>
+                        <div class="display-6 fw-semibold">{{ event.event_date|date:"j" }}</div>
+                        <div class="small text-muted">{{ event.event_date|date:"D" }}</div>
+                    </div>
+                    <div class="col">
+                        <span class="badge text-bg-primary mb-2">{{ event.school.name }}</span>
+                        <h3 class="h5 mb-1">{{ event.title }}</h3>
+                        <p class="small text-muted">
+                            {% if event.starts_at %}{{ event.starts_at|time:"g:i a" }}–{{ event.ends_at|time:"g:i a" }}{% else %}All day{% endif %}
+                            {% if event.location %} · {{ event.location }}{% endif %}
+                        </p>
+                        {% if event.description %}<p class="mb-0">{{ event.description|linebreaksbr }}</p>{% endif %}
+                    </div>
+                </div>
+            </article>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="card p-4 text-center">
+                <h3 class="h5">No upcoming events</h3>
+                <p class="text-muted mb-0">Published events from your linked schools will appear here.</p>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

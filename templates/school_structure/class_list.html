@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Classes · {{ school.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><h2 class="mb-1">Classes and streams</h2><p class="text-muted mb-0">{{ school.name }}</p></div>
+    {% if can_manage %}
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary" href="{% url 'school_structure:timetable' school.id %}">Timetable</a>
+            <a class="btn btn-outline-primary" href="{% url 'school_structure:stream-create' school.id %}">Add stream</a>
+            <a class="btn btn-primary" href="{% url 'school_structure:class-create' school.id %}">Create class</a>
+        </div>
+    {% else %}
+        <a class="btn btn-outline-primary" href="{% url 'school_structure:timetable' school.id %}">My timetable</a>
+    {% endif %}
+</div>
+<div class="row g-3">
+    {% for school_class in classes %}
+        <div class="col-md-6 col-xl-4"><div class="card p-4 h-100">
+            <h4>{{ school_class.name }}</h4>
+            <p class="text-muted mb-2">Capacity {{ school_class.capacity }} · {{ school_class.active_enrollment_count }} active enrolments</p>
+            {% if school_class.class_teacher %}<p class="mb-2"><strong>Class teacher:</strong> {{ school_class.class_teacher.user.get_full_name }}</p>{% endif %}
+            <strong>Streams</strong>
+            <p class="mb-0">{% for stream in school_class.streams.all %}<span class="badge text-bg-light me-1">{{ stream.name }}</span>{% empty %}<span class="text-muted">No streams</span>{% endfor %}</p>
+            <a class="btn btn-outline-primary mt-3 align-self-start" href="{% url 'attendance:class-register' school.id school_class.id %}">Attendance register</a>
+        </div></div>
+    {% empty %}
+        <div class="col-12"><div class="card p-4 text-center text-muted">No classes have been created.</div></div>
+    {% endfor %}
+</div>
+{% endblock %}

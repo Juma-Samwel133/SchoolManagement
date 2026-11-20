@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block title %}Family portal{% endblock %}
+{% block content %}
+<div class="mb-4">
+    <h2 class="mb-1">Family portal</h2>
+    <p class="text-muted mb-0">View linked students' attendance, academic progress, fee balances, and payment receipts.</p>
+    <a class="btn btn-outline-primary btn-sm mt-3" href="{% url 'communications:parent-announcements' %}">School announcements</a>
+</div>
+<div class="row g-3">
+    {% for item in students %}
+        <div class="col-md-6 col-xl-4">
+            <div class="card h-100 p-4">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h4>{{ item.student.full_name }}</h4>
+                        <p class="text-muted mb-1">{{ item.student.school.name }}</p>
+                        <p class="small text-muted">Admission no. {{ item.student.admission_number }}</p>
+                    </div>
+                    <span class="badge text-bg-light">{{ item.relationship }}</span>
+                </div>
+                {% if item.enrollment %}
+                    <p class="mb-3">{{ item.enrollment.school_class.name }}{% if item.enrollment.stream %} · {{ item.enrollment.stream.name }}{% endif %}</p>
+                {% else %}
+                    <p class="mb-3 text-muted">No current class enrollment</p>
+                {% endif %}
+                <a class="btn btn-primary mt-auto" href="{% url 'students:guardian-portal-student' item.student.id %}" aria-label="View attendance, grades, and fees for {{ item.student.full_name }}">View student portal</a>
+            </div>
+        </div>
+    {% empty %}
+        <div class="col-12">
+            <div class="card p-4">
+                <h4>No students linked yet</h4>
+                <p class="text-muted mb-0">Please contact your school to link your guardian profile to a student.</p>
+            </div>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

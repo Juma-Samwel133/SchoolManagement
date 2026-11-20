@@ -1,0 +1,28 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.sqlite3
+.env
+.venv/
+staticfiles/
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# Private data and backups
+media/
+*.backup
+*.sqlite3*
+db.sqlite3*
+
+# Build and installer files
+dist/
+build/
+installer/
+*.spec
+
+# Environment files
+.env.*
+!.env.example

@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% block title %}{{ school.name }} dashboard{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">School workspace</p>
+        <h2 class="mb-1">{{ school.name }}</h2>
+        <p class="text-muted mb-0">{{ school.code }} · {{ school.get_school_type_display }}{% if school.county %} · {{ school.county }} County{% endif %}</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if can_manage %}
+            <a class="btn btn-outline-primary" href="{% url 'organizations:profile' school.id %}">School settings</a>
+        {% endif %}
+        <a class="btn btn-primary" href="{% url 'organizations:list' %}">My schools</a>
+    </div>
+</div>
+{% if schools|length > 1 %}
+    <form method="get" class="card card-body mb-4">
+        <label for="school_id" class="form-label">Switch school</label>
+        <select id="school_id" name="school_id" class="form-select" onchange="this.form.submit()">
+            {% for item in schools %}
+                <option value="{{ item.id }}" {% if item.id == school.id %}selected{% endif %}>{{ item.name }}</option>
+            {% endfor %}
+        </select>
+    </form>
+{% endif %}
+<div class="row g-3">
+    <div class="col-sm-6 col-xl-3"><div class="card p-3 h-100"><div class="text-muted">Students</div><h3 class="mb-0">{{ stats.students }}</h3></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card p-3 h-100"><div class="text-muted">Teachers</div><h3 class="mb-0">{{ stats.teachers }}</h3></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card p-3 h-100"><div class="text-muted">Classes</div><h3 class="mb-0">{{ stats.classes }}</h3></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card p-3 h-100"><div class="text-muted">Subjects</div><h3 class="mb-0">{{ stats.subjects }}</h3></div></div>
+</div>
+{% if can_manage %}
+<div class="row g-3 mt-2">
+    <div class="col-sm-6">
+        <div class="card p-3 h-100">
+            <div class="text-muted">Applications to review</div>
+            <div class="d-flex align-items-center justify-content-between gap-3">
+                <h3 class="mb-0">{{ dashboard_metrics.pending_admissions }}</h3>
+                <a class="btn btn-outline-primary btn-sm" href="{% url 'students:admission-list' school.id %}">Review admissions</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6">
+        <div class="card p-3 h-100">
+            <div class="text-muted">Today's attendance registers · {{ today|date:"D, M j" }}</div>
+            <div class="d-flex align-items-center justify-content-between gap-3">
+                <h3 class="mb-0">{{ dashboard_metrics.attendance_recorded }} / {{ stats.classes }}</h3>
+                <a class="btn btn-outline-primary btn-sm" href="{% url 'school_structure:classes' school.id %}">Open classes</a>
+            </div>
+            {% if dashboard_metrics.attendance_remaining %}
+                <small class="text-muted mt-2">{{ dashboard_metrics.attendance_remaining }} active class{{ dashboard_metrics.attendance_remaining|pluralize }} without today's attendance register.</small>
+            {% else %}
+                <small class="text-muted mt-2">All active classes have a register for today.</small>
+            {% endif %}
+        </div>
+    </div>
+</div>
+<div class="row g-3 mt-2">
+    <div class="col-lg-4">
+        <section class="card p-4 h-100">
+            <h4>People & admissions</h4>
+            <p class="text-muted">Student intake and family records.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-primary" href="{% url 'students:list' school.id %}">Students</a>
+                <a class="btn btn-outline-primary" href="{% url 'students:admission-list' school.id %}">Admissions</a>
+                <a class="btn btn-outline-primary" href="{% url 'students:admission-apply' school.id %}">Application form</a>
+                <a class="btn btn-outline-primary" href="{% url 'students:guardians' school.id %}">Guardians</a>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="card p-4 h-100">
+            <h4>Teaching & learning</h4>
+            <p class="text-muted">Classes, curriculum, schedules and assessments.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-primary" href="{% url 'school_structure:teachers' school.id %}">Teachers</a>
+                <a class="btn btn-outline-primary" href="{% url 'school_structure:classes' school.id %}">Classes and streams</a>
+                <a class="btn btn-outline-primary" href="{% url 'school_structure:subjects' school.id %}">Subjects</a>
+                <a class="btn btn-outline-primary" href="{% url 'school_structure:timetable' school.id %}">Timetable</a>
+                <a class="btn btn-outline-primary" href="{% url 'academics:workspace' school.id %}">Academics and exams</a>
+                <a class="btn btn-outline-primary" href="{% url 'learning:workspace' school.id %}">Learning workspace</a>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-4">
+        <section class="card p-4 h-100">
+            <h4>School operations</h4>
+            <p class="text-muted">Daily attendance, transport and financial records.</p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-primary" href="{% url 'school_structure:classes' school.id %}">Take attendance</a>
+                <a class="btn btn-outline-primary" href="{% url 'attendance:report' school.id %}">Attendance report</a>
+                <a class="btn btn-outline-primary" href="{% url 'fees:workspace' school.id %}">Fees and invoices</a>
+                <a class="btn btn-outline-primary" href="{% url 'library:workspace' school.id %}">Library</a>
+                <a class="btn btn-outline-primary" href="{% url 'communications:workspace' school.id %}">Family announcements</a>
+                <a class="btn btn-outline-primary" href="{% url 'transport:workspace' school.id %}">School transport</a>
+                <a class="btn btn-outline-primary" href="{% url 'events:workspace' school.id %}">School events</a>
+                <a class="btn btn-outline-primary" href="{% url 'organizations:profile' school.id %}">School settings</a>
+            </div>
+        </section>
+    </div>
+</div>
+{% elif user.role == 'teacher' %}
+<div class="card p-4 mt-4">
+    <h4>Teaching workspace</h4>
+    <p class="text-muted">Quick access to your assigned classes and teaching tools.</p>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-primary" href="{% url 'students:list' school.id %}">Assigned students</a>
+        <a class="btn btn-outline-primary" href="{% url 'school_structure:classes' school.id %}">Assigned classes</a>
+        <a class="btn btn-outline-primary" href="{% url 'school_structure:timetable' school.id %}">My timetable</a>
+        <a class="btn btn-outline-primary" href="{% url 'school_structure:subjects' school.id %}">Assigned subjects</a>
+        <a class="btn btn-outline-primary" href="{% url 'academics:workspace' school.id %}">Exams and marks</a>
+        <a class="btn btn-outline-primary" href="{% url 'learning:workspace' school.id %}">Learning workspace</a>
+    </div>
+</div>
+{% elif user.role == 'student' %}
+<div class="card p-4 mt-4">
+    <h4>My learning</h4>
+    <p class="text-muted">Open lessons, submit assignments, and take online exams for your current class.</p>
+    <a class="btn btn-primary" href="{% url 'learning:workspace' school.id %}">Open learning workspace</a>
+</div>
+{% elif user.role == 'librarian' %}
+<div class="card p-4 mt-4">
+    <h4>Library workspace</h4>
+    <p class="text-muted">Manage the book catalog, student loans, and returns.</p>
+    <a class="btn btn-primary" href="{% url 'library:workspace' school.id %}">Open library</a>
+</div>
+{% endif %}
+<div class="card p-4 mt-4">
+    <h4>School profile</h4>
+    <div class="row mt-2">
+        <div class="col-md-6"><strong>Curriculum</strong><p>{{ school.curriculum|default:"Not set" }}</p></div>
+        <div class="col-md-6"><strong>Registration number</strong><p>{{ school.registration_number|default:"Not provided" }}</p></div>
+        <div class="col-md-6"><strong>Contact</strong><p>{{ school.phone|default:"No phone" }} · {{ school.email|default:"No email" }}</p></div>
+        <div class="col-md-6"><strong>Location</strong><p>{{ school.sub_county|default:"" }}{% if school.sub_county and school.county %}, {% endif %}{{ school.county|default:"Not provided" }}</p></div>
+    </div>
+</div>
+{% endblock %}

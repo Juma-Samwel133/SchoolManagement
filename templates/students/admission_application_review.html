@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Review application · {{ school.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">Application {{ application.reference }}</p>
+        <h2 class="mb-1">{{ application.first_name }} {{ application.last_name }}</h2>
+        <p class="text-muted mb-0">{{ application.get_status_display }} · Requested {{ application.desired_class.name }}</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'students:admission-list' school.id %}">Back to applications</a>
+</div>
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card p-4 h-100">
+            <h3 class="h5">Applicant details</h3>
+            <dl class="row mb-0">
+                <dt class="col-sm-5">Date of birth</dt><dd class="col-sm-7">{{ application.date_of_birth|default:"Not provided" }}</dd>
+                <dt class="col-sm-5">Gender</dt><dd class="col-sm-7">{{ application.get_gender_display|default:"Not provided" }}</dd>
+                <dt class="col-sm-5">Nationality</dt><dd class="col-sm-7">{{ application.nationality }}</dd>
+                <dt class="col-sm-5">Address</dt><dd class="col-sm-7">{{ application.address|default:"Not provided" }}</dd>
+                <dt class="col-sm-5">Previous school</dt><dd class="col-sm-7">{{ application.previous_school|default:"Not provided" }}</dd>
+                <dt class="col-sm-5">Guardian</dt><dd class="col-sm-7">{{ application.guardian_first_name }} {{ application.guardian_last_name }} ({{ application.get_guardian_relationship_display }})</dd>
+                <dt class="col-sm-5">Guardian contact</dt><dd class="col-sm-7">{{ application.guardian_phone }}{% if application.guardian_email %}<br>{{ application.guardian_email }}{% endif %}</dd>
+                <dt class="col-sm-5">Applicant notes</dt><dd class="col-sm-7">{{ application.applicant_notes|default:"None" }}</dd>
+            </dl>
+            {% if application.admitted_student %}
+                <hr><p class="mb-0">Admitted as <a href="{% url 'students:detail' school.id application.admitted_student.id %}">{{ application.admitted_student.admission_number }} — {{ application.admitted_student.full_name }}</a></p>
+            {% endif %}
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card p-4 h-100">
+            {% if application.status == "accepted" or application.status == "rejected" or application.status == "withdrawn" %}
+                <h3 class="h5">Decision recorded</h3>
+                <p>{{ application.get_status_display }} by {{ application.reviewed_by|default:"Former user" }} on {{ application.reviewed_at|date:"Y-m-d H:i" }}</p>
+                <p class="mb-0">{{ application.decision_notes|default:"No decision notes." }}</p>
+            {% else %}
+                <h3 class="h5">Review and decision</h3>
+                <p class="text-muted">Accepting creates a student, enrollment, and primary guardian record together.</p>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+                    <button class="btn btn-primary" type="submit">Save decision</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

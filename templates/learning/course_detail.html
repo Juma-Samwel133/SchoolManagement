@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+      <a href="{% url 'learning:workspace' school.pk %}" class="btn btn-link p-0 mb-2">← Back to learning workspace</a>
+      <h1 class="mb-1">{{ course.title }}</h1>
+      <p class="text-muted mb-0">{{ course.class_subject.school_class }} · {{ course.class_subject.subject }}</p>
+    </div>
+    {% if course.is_published %}
+    <span class="badge bg-success-subtle text-success-emphasis">Published</span>
+    {% else %}
+    <span class="badge bg-warning-subtle text-warning-emphasis">Draft</span>
+    {% endif %}
+  </div>
+
+  {% if can_edit %}
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <a class="btn btn-outline-primary" href="{% url 'learning:course-edit' school.pk course.pk %}">Edit course</a>
+    <a class="btn btn-outline-primary" href="{% url 'learning:lesson-create' school.pk course.pk %}">Add lesson</a>
+    <a class="btn btn-outline-primary" href="{% url 'learning:assignment-create' school.pk course.pk %}">Create assignment</a>
+    <a class="btn btn-outline-primary" href="{% url 'learning:exam-create' school.pk course.pk %}">Create online exam</a>
+  </div>
+  {% endif %}
+
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-body">
+      <h5 class="card-title">Course overview</h5>
+      <p class="mb-0">{{ course.description|default:"No description has been added for this course yet." }}</p>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-header bg-light">
+          <strong>Lessons</strong>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for lesson in lessons %}
+          <div class="list-group-item">
+            <div class="d-flex justify-content-between align-items-start gap-3">
+              <div>
+                <div class="fw-semibold">
+                  <a href="{% url 'learning:lesson-detail' school.pk lesson.pk %}">{{ lesson.title }}</a>
+                </div>
+                <small class="text-muted">Lesson {{ lesson.position }}</small>
+                {% if can_edit %}
+                <div><a class="small" href="{% url 'learning:lesson-edit' school.pk course.pk lesson.pk %}">Edit lesson</a></div>
+                {% endif %}
+              </div>
+              {% if lesson.is_published %}
+              <span class="badge bg-success-subtle text-success-emphasis">Live</span>
+              {% else %}
+              <span class="badge bg-secondary-subtle text-secondary-emphasis">Hidden</span>
+              {% endif %}
+            </div>
+          </div>
+          {% empty %}
+          <div class="list-group-item text-muted">No lessons published yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-header bg-light">
+          <strong>Assignments</strong>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for assignment in assignments %}
+          <div class="list-group-item">
+            <div class="fw-semibold">
+              <a href="{% url 'learning:assignment-detail' school.pk assignment.pk %}">{{ assignment.title }}</a>
+            </div>
+            <div class="small text-muted">Due {% if assignment.due_at %}{{ assignment.due_at|date:"M d, Y H:i" }}{% else %}No due date{% endif %}</div>
+            {% if can_edit %}
+            <a class="small" href="{% url 'learning:assignment-edit' school.pk course.pk assignment.pk %}">Edit assignment</a>
+            {% endif %}
+          </div>
+          {% empty %}
+          <div class="list-group-item text-muted">No assignments available yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card shadow-sm border-0 h-100">
+        <div class="card-header bg-light">
+          <strong>Online exams</strong>
+        </div>
+        <div class="list-group list-group-flush">
+          {% for exam in exams %}
+          <div class="list-group-item">
+            <div class="fw-semibold">
+              <a href="{% url 'learning:online-exam-attempt' school.pk exam.pk %}">{{ exam.title }}</a>
+            </div>
+            <div class="small text-muted">{% if exam.opens_at %}Opens {{ exam.opens_at|date:"M d, Y H:i" }}{% else %}No opening time{% endif %}</div>
+            {% if can_edit %}
+            <div class="d-flex gap-2">
+              <a class="small" href="{% url 'learning:exam-manage' school.pk course.pk exam.pk %}">Manage exam</a>
+              <a class="small" href="{% url 'learning:online-exam-attempt' school.pk exam.pk %}">View results</a>
+            </div>
+            {% endif %}
+          </div>
+          {% empty %}
+          <div class="list-group-item text-muted">No online exams have been created.</div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.full_name }} report card · {{ term.name }}{% endblock %}
+{% block content %}
+<style>
+    @media print {
+        body { background: #fff !important; }
+        nav, footer, .no-print { display: none !important; }
+        main.container { width: 100% !important; max-width: none !important; padding: 0 !important; }
+        .card { box-shadow: none !important; border: 1px solid #bbb !important; break-inside: avoid; }
+        a { color: inherit !important; text-decoration: none !important; }
+        .progress { border: 1px solid #999; }
+    }
+</style>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 no-print">
+    <a class="btn btn-outline-secondary" href="{% if request.user.role == 'parent' %}{% url 'students:guardian-portal-student' student.id %}{% else %}{% url 'students:detail' school.id student.id %}{% endif %}">
+        Back to student
+    </a>
+    <button class="btn btn-primary" type="button" onclick="window.print()">Print / Save as PDF</button>
+</div>
+
+<header class="text-center mb-4">
+    <p class="text-uppercase text-muted small mb-1">Student report card</p>
+    <h1 class="h2">{{ school.name }}</h1>
+    <h2 class="h4">{{ term.name }} · {{ term.academic_year.name }}</h2>
+</header>
+
+<section class="card p-4 mb-4">
+    <div class="row g-3">
+        <div class="col-sm-6 col-lg-3"><span class="text-muted d-block">Student</span><strong>{{ student.full_name }}</strong></div>
+        <div class="col-sm-6 col-lg-3"><span class="text-muted d-block">Admission number</span><strong>{{ student.admission_number }}</strong></div>
+        <div class="col-sm-6 col-lg-3"><span class="text-muted d-block">Class / stream</span>
+            <strong>{% for enrollment in enrollments %}{{ enrollment.school_class.name }}{% if enrollment.stream %} · {{ enrollment.stream.name }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</strong>
+        </div>
+        <div class="col-sm-6 col-lg-3"><span class="text-muted d-block">Term dates</span><strong>{{ term.start_date }} – {{ term.end_date }}</strong></div>
+    </div>
+</section>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-3"><div class="card p-3 h-100"><span class="small text-muted">Overall average</span><strong class="fs-3">{% if average_percentage != None %}{{ average_percentage|floatformat:1 }}%{% else %}—{% endif %}</strong></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="card p-3 h-100"><span class="small text-muted">Overall grade</span><strong class="fs-3">{{ overall_grade.label|default:"—" }}</strong></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="card p-3 h-100"><span class="small text-muted">Attendance</span><strong class="fs-3">{% if attendance_percentage != None %}{{ attendance_percentage|floatformat:1 }}%{% else %}—{% endif %}</strong><small>{{ attended_count }} attended / {{ attendance_count }} recorded</small></div></div>
+    <div class="col-sm-6 col-lg-3"><div class="card p-3 h-100"><span class="small text-muted">Approved assessments</span><strong class="fs-3">{{ marks|length }}</strong></div></div>
+</div>
+
+<section class="card p-4 mb-4">
+    <h3 class="h5">Subject performance</h3>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Subject</th><th>Assessments</th><th>Average</th><th>Grade</th></tr></thead>
+            <tbody>
+                {% for result in subject_results %}
+                    <tr><td>{{ result.subject.name }}</td><td>{{ result.exam_count }}</td><td>{{ result.average_percentage|floatformat:1 }}%</td><td>{{ result.grade.label|default:"—" }}</td></tr>
+                {% empty %}
+                    <tr><td colspan="4" class="text-muted">No approved assessment results are available for this term.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card p-4 mb-4">
+    <h3 class="h5">Assessment results</h3>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Date</th><th>Assessment</th><th>Class</th><th>Subject</th><th>Score</th><th>Percentage</th><th>Teacher note</th></tr></thead>
+            <tbody>
+                {% for mark in marks %}
+                    <tr>
+                        <td>{{ mark.exam.scheduled_date }}</td><td>{{ mark.exam.name }}</td><td>{{ mark.exam.school_class.name }}</td>
+                        <td>{{ mark.exam.subject.name }}</td><td>{{ mark.score }} / {{ mark.exam.maximum_score }}</td>
+                        <td>{{ mark.percentage|floatformat:1 }}%</td><td>{{ mark.remarks|default:"—" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="text-muted">No approved assessment results are available for this term.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card p-4 mb-4">
+    <h3 class="h5">Attendance summary</h3>
+    <div class="row g-3">
+        <div class="col-6 col-md-3"><span class="text-muted d-block">Present</span><strong>{{ attendance_counts.present }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted d-block">Late</span><strong>{{ attendance_counts.late }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted d-block">Absent</span><strong>{{ attendance_counts.absent }}</strong></div>
+        <div class="col-6 col-md-3"><span class="text-muted d-block">Excused</span><strong>{{ attendance_counts.excused }}</strong></div>
+    </div>
+    <p class="small text-muted mt-3 mb-0">Attendance rate counts present and late records as attended. Only recorded register entries are included.</p>
+</section>
+
+<section class="card p-4 mb-4">
+    <h3 class="h5">Class teacher / school comment</h3>
+    {% if comment %}
+        <p class="mb-2">{{ comment.comment|linebreaksbr }}</p>
+        <small class="text-muted">Updated {{ comment.updated_at|date:"j M Y" }}</small>
+    {% else %}
+        <p class="text-muted mb-0">No term comment has been added.</p>
+    {% endif %}
+</section>
+
+{% if can_edit_comment %}
+    <section class="card p-4 no-print">
+        <h3 class="h5">{% if comment %}Update report comment{% else %}Add report comment{% endif %}</h3>
+        <form method="post">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label" for="{{ comment_form.comment.id_for_label }}">Term comment</label>
+                {{ comment_form.comment }}
+                {% for error in comment_form.comment.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+            <button class="btn btn-primary" type="submit">Save comment</button>
+        </form>
+    </section>
+{% endif %}
+{% endblock %}

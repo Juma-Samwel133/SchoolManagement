@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}{{ lesson.title }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <a href="{% url 'learning:course-detail' school.pk lesson.course.pk %}" class="btn btn-link p-0 mb-2">← Back to course</a>
+  <div class="mb-4">
+    <p class="text-muted mb-1">{{ lesson.course.title }} · {{ lesson.course.class_subject.school_class }}</p>
+    <h1 class="mb-1">{{ lesson.title }}</h1>
+    <span class="text-muted">Lesson {{ lesson.position }}</span>
+  </div>
+  <article class="card p-4">
+    {% if lesson.content %}
+      <div>{{ lesson.content|linebreaks }}</div>
+    {% else %}
+      <p class="text-muted mb-0">No lesson notes have been added.</p>
+    {% endif %}
+    {% if lesson.resource_file %}
+      <hr>
+      <p class="mb-0"><a href="{{ lesson.resource_file.url }}">Download lesson PDF</a></p>
+    {% endif %}
+  </article>
+</div>
+{% endblock %}

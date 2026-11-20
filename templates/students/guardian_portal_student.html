@@ -1,0 +1,194 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.full_name }} · Family portal{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <a href="{% url 'students:guardian-portal' %}" class="text-decoration-none">← Family portal</a>
+        <h2 class="mt-2 mb-1">{{ student.full_name }}</h2>
+        <p class="text-muted mb-0">{{ student.school.name }} · Admission no. {{ student.admission_number }}</p>
+    </div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card h-100 p-3">
+            <div class="small text-muted">Attendance records</div>
+            <strong class="fs-4">{{ attendance_summary.total }}</strong>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card h-100 p-3">
+            <div class="small text-muted">Present</div>
+            <strong class="fs-4">{{ attendance_summary.present }}</strong>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card h-100 p-3">
+            <div class="small text-muted">Absent</div>
+            <strong class="fs-4">{{ attendance_summary.absent }}</strong>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card h-100 p-3">
+            <div class="small text-muted">Average exam score</div>
+            <strong class="fs-4">{% if academic_summary.average_percentage != None %}{{ academic_summary.average_percentage|floatformat:1 }}%{% else %}—{% endif %}</strong>
+        </div>
+    </div>
+</div>
+<div class="row g-4">
+    {% if transport_assignment %}
+        <div class="col-12">
+            <section class="card p-4">
+                <h4>School transport</h4>
+                <div class="row g-3">
+                    <div class="col-sm-6 col-lg-3"><div class="small text-muted">Route</div><strong>{{ transport_assignment.route.name }}</strong></div>
+                    <div class="col-sm-6 col-lg-3"><div class="small text-muted">Vehicle</div><strong>{{ transport_assignment.route.vehicle_registration|default:"Not provided" }}</strong></div>
+                    <div class="col-sm-6 col-lg-3"><div class="small text-muted">Pickup</div><strong>{{ transport_assignment.pickup_point }}</strong></div>
+                    <div class="col-sm-6 col-lg-3"><div class="small text-muted">Drop-off</div><strong>{{ transport_assignment.dropoff_point|default:"Not provided" }}</strong></div>
+                    {% if transport_assignment.route.driver_name or transport_assignment.route.driver_phone %}
+                        <div class="col-sm-6"><div class="small text-muted">Driver</div><strong>{{ transport_assignment.route.driver_name|default:"Not provided" }}{% if transport_assignment.route.driver_phone %} · {{ transport_assignment.route.driver_phone }}{% endif %}</strong></div>
+                    {% endif %}
+                </div>
+            </section>
+        </div>
+    {% endif %}
+    <div class="col-lg-6">
+        <section class="card p-4 h-100">
+            <h4>Class history</h4>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Class</th><th>Stream</th><th>Status</th><th>From</th><th>To</th></tr></thead>
+                    <tbody>
+                        {% for enrollment in enrollments %}
+                            <tr>
+                                <td>{{ enrollment.school_class.name }}</td>
+                                <td>{{ enrollment.stream.name|default:"-" }}</td>
+                                <td>{{ enrollment.get_status_display }}</td>
+                                <td>{{ enrollment.start_date }}</td>
+                                <td>{{ enrollment.end_date|default:"-" }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="5" class="text-center text-muted">No class enrollment recorded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="card p-4 h-100">
+            <h4>Recent attendance</h4>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Date</th><th>Class</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for record in attendance_records %}
+                            <tr>
+                                <td>{{ record.session.date }}</td>
+                                <td>{{ record.session.school_class.name }}</td>
+                                <td>{{ record.get_status_display }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="3" class="text-center text-muted">No attendance records available.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="small text-muted mb-0">Showing the latest 30 of {{ attendance_summary.total }} records. Late: {{ attendance_summary.late }} · Excused: {{ attendance_summary.excused }}.</p>
+        </section>
+    </div>
+    <div class="col-12">
+        <section class="card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h4 class="mb-0">Academic results</h4>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for term in report_card_terms %}
+                        <a class="btn btn-sm btn-outline-primary" href="{% url 'academics:report-card' student.school.id student.id term.id %}">
+                            {{ term.name }} {{ term.academic_year.name }} report card
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Exam</th><th>Term</th><th>Class</th><th>Subject</th><th>Score</th><th>Percentage</th><th>Teacher note</th></tr></thead>
+                    <tbody>
+                        {% for mark in marks %}
+                            <tr>
+                                <td>{{ mark.exam.name }}</td>
+                                <td>{{ mark.exam.term.name }} · {{ mark.exam.term.academic_year.name }}</td>
+                                <td>{{ mark.exam.school_class.name }}</td>
+                                <td>{{ mark.exam.subject.name }}</td>
+                                <td>{{ mark.score }} / {{ mark.exam.maximum_score }}</td>
+                                <td>{{ mark.percentage|floatformat:1 }}%</td>
+                                <td>{{ mark.remarks|default:"-" }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="7" class="text-center text-muted">No academic results available.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+    <div class="col-12">
+        <section class="card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h4 class="mb-0">Fees and payment receipts</h4>
+                <span class="small text-muted">Read-only</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Term</th><th>Class</th><th>Due</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
+                    <tbody>
+                        {% for fee in fee_summaries %}
+                            <tr>
+                                <td>{{ fee.invoice.term.name }} · {{ fee.invoice.term.academic_year.name }}</td>
+                                <td>{{ fee.invoice.school_class.name }}</td>
+                                <td>{{ fee.invoice.due_date }}</td>
+                                <td>KES {{ fee.total_amount|floatformat:2 }}</td>
+                                <td>KES {{ fee.paid_amount|floatformat:2 }}</td>
+                                <td>KES {{ fee.balance|floatformat:2 }}</td>
+                                <td>{{ fee.status|title }}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="7" class="pt-0">
+                                    <details>
+                                        <summary class="small">Invoice items and receipts ({{ fee.payments|length }})</summary>
+                                        <div class="row g-3 mt-1">
+                                            <div class="col-md-6">
+                                                <strong class="small">Invoice items</strong>
+                                                <ul class="small mb-0">
+                                                    {% for line in fee.lines %}
+                                                        <li>{{ line.description }} — KES {{ line.amount }}</li>
+                                                    {% empty %}
+                                                        <li>No line items recorded.</li>
+                                                    {% endfor %}
+                                                </ul>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <strong class="small">Payments and receipts</strong>
+                                                <ul class="small mb-0">
+                                                    {% for payment in fee.payments %}
+                                                        <li>
+                                                            {{ payment.received_at|date:"Y-m-d" }} · {{ payment.get_channel_display }} · KES {{ payment.amount }} ·
+                                                            <a href="{% url 'fees:payment-receipt' student.school.id payment.id %}">Receipt {{ payment.receipt_number }}</a>
+                                                        </li>
+                                                    {% empty %}
+                                                        <li>No payments recorded.</li>
+                                                    {% endfor %}
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </details>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="7" class="text-center text-muted">No fee invoices are available.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

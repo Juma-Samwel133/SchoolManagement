@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}{{ exam.name }} results · {{ school.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">{{ exam.term.name }} · {{ exam.school_class.name }}</p>
+        <h2 class="mb-1">{{ exam.name }} — {{ exam.subject.name }}</h2>
+        <p class="text-muted mb-0">{{ exam.scheduled_date }} · Maximum score {{ exam.maximum_score }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary" href="{% url 'academics:exam-report' school.id exam.id %}">Printable report</a>
+        <a class="btn btn-outline-secondary" href="{% url 'academics:workspace' school.id %}">Back to academics</a>
+    </div>
+</div>
+<div class="alert {% if exam.marks_status == 'approved' %}alert-success{% elif exam.marks_status == 'revision' %}alert-warning{% elif exam.marks_status == 'submitted' %}alert-info{% else %}alert-secondary{% endif %}">
+    <strong>Marks status:</strong> {{ exam.get_marks_status_display }}
+    {% if exam.marks_submitted_by %}
+        · Submitted by {{ exam.marks_submitted_by.get_full_name|default:exam.marks_submitted_by.username }}
+        {% if exam.marks_submitted_at %} on {{ exam.marks_submitted_at }}{% endif %}
+    {% endif %}
+    {% if exam.marks_reviewed_by %}
+        · Reviewed by {{ exam.marks_reviewed_by.get_full_name|default:exam.marks_reviewed_by.username }}
+        {% if exam.marks_reviewed_at %} on {{ exam.marks_reviewed_at }}{% endif %}
+    {% endif %}
+    {% if exam.marks_review_notes %}
+        <div class="mt-2"><strong>Review notes:</strong> {{ exam.marks_review_notes }}</div>
+    {% endif %}
+</div>
+<div class="card p-4">
+    <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+        <h3 class="h5 mb-0">Student results</h3>
+        <div class="d-flex flex-wrap gap-2">
+            {% if can_edit_marks %}
+                <a class="btn btn-outline-primary" href="{% url 'academics:mark-create' school.id exam.id %}">Record a mark</a>
+            {% endif %}
+            {% if can_submit_marks %}
+                <form method="post" action="{% url 'academics:marks-submit' school.id exam.id %}">
+                    {% csrf_token %}
+                    <button class="btn btn-primary" type="submit">Submit marks for approval</button>
+                </form>
+            {% endif %}
+            {% if can_manage and exam.marks_status == 'submitted' %}
+                <form method="post" action="{% url 'academics:marks-review' school.id exam.id %}" class="d-flex flex-wrap align-items-start gap-2">
+                    {% csrf_token %}
+                    {{ review_form.decision }}
+                    {{ review_form.notes }}
+                    <button class="btn btn-success" type="submit">Save review</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Admission no.</th><th>Student</th><th>Score</th><th>Percentage</th><th>Remarks</th><th></th></tr></thead>
+            <tbody>
+                {% for mark in marks %}
+                    <tr>
+                        <td>{{ mark.student.admission_number }}</td>
+                        <td>{{ mark.student.full_name }}</td>
+                        <td>{{ mark.score }} / {{ exam.maximum_score }}</td>
+                        <td>{{ mark.percentage|floatformat:1 }}%</td>
+                        <td>{{ mark.remarks|default:"—" }}</td>
+                        <td>
+                            {% if can_edit_marks %}
+                                <a class="btn btn-sm btn-outline-primary" href="{% url 'academics:mark-edit' school.id exam.id mark.id %}">Edit</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="text-muted">No marks have been recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

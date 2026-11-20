@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% block title %}{{ student.full_name }} · Student{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">Student record · {{ school.name }}</p>
+        <div class="d-flex align-items-center gap-3">
+            {% if student.profile_photo %}<img src="{{ student.profile_photo.url }}" alt="Photo of {{ student.full_name }}" class="rounded-circle object-fit-cover" width="72" height="72">{% endif %}
+            <div>
+                <h2 class="mb-1">{{ student.full_name }}</h2>
+                <p class="text-muted mb-0">{{ student.admission_number }} · {{ student.get_status_display }}</p>
+            </div>
+        </div>
+    </div>
+    {% if can_manage %}
+        <a class="btn btn-primary" href="{% url 'students:edit' school.id student.id %}">Edit student</a>
+    {% endif %}
+</div>
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card p-4 h-100">
+        <h4>Personal details</h4>
+        <dl class="row mt-3 mb-0">
+            <dt class="col-sm-5">Date of birth</dt><dd class="col-sm-7">{{ student.date_of_birth|default:"Not provided" }}</dd>
+            <dt class="col-sm-5">Gender</dt><dd class="col-sm-7">{{ student.get_gender_display|default:"Not provided" }}</dd>
+            <dt class="col-sm-5">Nationality</dt><dd class="col-sm-7">{{ student.nationality }}</dd>
+            <dt class="col-sm-5">Admission date</dt><dd class="col-sm-7">{{ student.admission_date }}</dd>
+            <dt class="col-sm-5">Previous school</dt><dd class="col-sm-7">{{ student.previous_school|default:"Not provided" }}</dd>
+        </dl>
+        {% if show_medical_information and student.medical_information %}
+            <hr><strong>Restricted medical information</strong><p class="mb-0">{{ student.medical_information }}</p>
+        {% endif %}
+    </div></div>
+    <div class="col-lg-6"><div class="card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center">
+            <h4 class="mb-0">Guardians</h4>
+            {% if can_manage %}<a href="{% url 'students:guardian-link' school.id student.id %}">Link guardian</a>{% endif %}
+        </div>
+        <ul class="list-group list-group-flush mt-3">
+            {% for link in student.guardian_links.all %}
+                <li class="list-group-item px-0">
+                    <strong>{{ link.guardian.full_name }}</strong>
+                    {% if link.is_primary %}<span class="badge text-bg-primary ms-1">Primary</span>{% endif %}
+                    <div class="small text-muted">
+                        {{ link.get_relationship_display }}
+                        {% if can_manage %} · {{ link.guardian.phone }}{% if link.guardian.email %} · {{ link.guardian.email }}{% endif %}{% endif %}
+                    </div>
+                </li>
+            {% empty %}
+                <li class="list-group-item px-0 text-muted">No guardian linked yet.</li>
+            {% endfor %}
+        </ul>
+    </div></div>
+    <div class="col-lg-6"><div class="card p-4 h-100">
+        <h4>Class history</h4>
+        <ul class="list-group list-group-flush mt-2">
+            {% for enrollment in student.enrollments.all %}
+                <li class="list-group-item px-0">
+                    <strong>{{ enrollment.school_class.name }}</strong>{% if enrollment.stream %} · {{ enrollment.stream.name }}{% endif %}
+                    <div class="small text-muted">{{ enrollment.start_date }}{% if enrollment.end_date %} – {{ enrollment.end_date }}{% endif %} · {{ enrollment.get_status_display }}</div>
+                </li>
+            {% empty %}
+                <li class="list-group-item px-0 text-muted">No class enrollment recorded.</li>
+            {% endfor %}
+        </ul>
+    </div></div>
+    <div class="col-12"><div class="card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h4 class="mb-0">Academic history</h4>
+            {% for term in report_card_terms %}
+                <a class="btn btn-sm btn-outline-primary" href="{% url 'academics:report-card' school.id student.id term.id %}">
+                    {{ term.name }} {{ term.academic_year.name }} report card
+                </a>
+            {% endfor %}
+        </div>
+        <div class="table-responsive mt-2">
+            <table class="table align-middle mb-0">
+                <thead><tr><th>Academic year</th><th>Term</th><th>Exam</th><th>Class</th><th>Subject</th><th>Score</th><th>Percentage</th><th>Remarks</th></tr></thead>
+                <tbody>
+                    {% for mark in academic_history %}
+                        <tr>
+                            <td>{{ mark.exam.term.academic_year.name }}</td>
+                            <td>{{ mark.exam.term.name }}</td>
+                            <td>{{ mark.exam.name }}</td>
+                            <td>{{ mark.exam.school_class.name }}</td>
+                            <td>{{ mark.exam.subject.name }}</td>
+                            <td>{{ mark.score }} / {{ mark.exam.maximum_score }}</td>
+                            <td>{{ mark.percentage|floatformat:1 }}%</td>
+                            <td>{{ mark.remarks|default:"—" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="8" class="text-muted">No academic results recorded.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div></div>
+    {% if can_manage %}
+        <div class="col-lg-6"><div class="card p-4 h-100">
+            <h4>Status history</h4>
+            <ul class="list-group list-group-flush mt-2">
+                {% for event in student.status_history.all %}
+                    <li class="list-group-item px-0">
+                        {{ event.get_previous_status_display }} → {{ event.get_new_status_display }}
+                        <div class="small text-muted">{{ event.changed_at }} · {{ event.changed_by|default:"Former user" }}{% if event.notes %} · {{ event.notes }}{% endif %}</div>
+                    </li>
+                {% empty %}
+                    <li class="list-group-item px-0 text-muted">No status changes recorded.</li>
+                {% endfor %}
+            </ul>
+        </div></div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Attendance · {{ school_class.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">{{ school.name }} · Attendance</p>
+        <h2 class="mb-1">{{ school_class.name }}</h2>
+        <p class="text-muted mb-0">{% if session %}Editing saved register{% else %}Create or view the daily register{% endif %}</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'school_structure:classes' school.id %}">Back to classes</a>
+</div>
+<div class="card p-4 mb-4">
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-sm-8 col-md-5">
+            <label class="form-label" for="filter-date">Attendance date</label>
+            <input id="filter-date" class="form-control" type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}">
+        </div>
+        <div class="col-sm-4 col-md-3">
+            <button class="btn btn-outline-primary w-100" type="submit">Load register</button>
+        </div>
+    </form>
+</div>
+{% if date_error %}<div class="alert alert-danger">{{ date_error }}</div>{% endif %}
+<div class="card p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h3 class="h5 mb-1">Daily attendance</h3>
+            <span class="text-muted">{{ selected_date }} · {{ students|length }} enrolled student{{ students|length|pluralize }}</span>
+        </div>
+    </div>
+    {% if students %}
+        <form method="post">
+            {% csrf_token %}
+            {{ form.date.as_hidden }}
+            {% if form.date.errors %}<div class="alert alert-danger">{{ form.date.errors }}</div>{% endif %}
+            {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr><th>Admission no.</th><th>Student</th><th>Status</th><th>Notes</th></tr></thead>
+                    <tbody>
+                        {% for row in register_rows %}
+                            <tr>
+                                <td>{{ row.student.admission_number }}</td>
+                                <td>{{ row.student.full_name }}</td>
+                                <td>
+                                    {{ row.status }}
+                                    {% for error in row.status.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                                </td>
+                                <td>
+                                    {{ row.remarks }}
+                                    {% for error in row.remarks.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <button class="btn btn-primary" type="submit">Save attendance</button>
+        </form>
+    {% else %}
+        <p class="text-muted mb-0">No students are enrolled in this class on the selected date.</p>
+    {% endif %}
+</div>
+<div class="card p-4 mt-4">
+    <h3 class="h5">Recent registers</h3>
+    <ul class="list-group list-group-flush">
+        {% for recent in recent_sessions %}
+            <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                <span>{{ recent.date }} · {{ recent.records.count }} student record{{ recent.records.count|pluralize }}</span>
+                <a class="btn btn-sm btn-outline-primary" href="?date={{ recent.date|date:'Y-m-d' }}">Open</a>
+            </li>
+        {% empty %}
+            <li class="list-group-item px-0 text-muted">No attendance registers have been saved.</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endblock %}

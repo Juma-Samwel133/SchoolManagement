@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+{% block title %}Subjects · {{ school.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><h2 class="mb-1">Subjects</h2><p class="text-muted mb-0">{{ school.name }}</p></div>
+    {% if can_manage %}
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary" href="{% url 'school_structure:class-subject-create' school.id %}">Assign subject</a>
+            <a class="btn btn-primary" href="{% url 'school_structure:subject-create' school.id %}">Create subject</a>
+        </div>
+    {% endif %}
+</div>
+<div class="card p-3 table-responsive">
+    <table class="table align-middle mb-0">
+        <thead><tr><th>Code</th><th>Subject</th><th>Department</th><th>Class and teacher assignments</th></tr></thead>
+        <tbody>
+            {% for subject in subjects %}
+                <tr>
+                    <td>{{ subject.code }}</td><td>{{ subject.name }}</td><td>{{ subject.department|default:"-" }}</td>
+                    <td>
+                        {% for assignment in subject.class_assignments.all %}
+                            <span class="badge text-bg-light me-1">{{ assignment.school_class.name }}{% if assignment.teacher %} · {{ assignment.teacher.user.get_full_name }}{% endif %}</span>
+                        {% empty %}<span class="text-muted">Not assigned</span>{% endfor %}
+                    </td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="4" class="text-center text-muted py-4">No subjects have been created.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

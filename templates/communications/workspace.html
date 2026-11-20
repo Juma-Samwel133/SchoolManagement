@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% block title %}Family announcements · {{ school.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">School communications</p>
+        <h2 class="mb-1">{{ school.name }}</h2>
+        <p class="text-muted mb-0">Publish notices for guardians linked to students at this school.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'organizations:dashboard' %}">Back to dashboard</a>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6">
+        <div class="card p-3 h-100">
+            <div class="text-muted">Linked guardian accounts</div>
+            <strong class="fs-3">{{ parent_count }}</strong>
+        </div>
+    </div>
+    <div class="col-sm-6">
+        <div class="card p-3 h-100">
+            <div class="text-muted">Announcements</div>
+            <strong class="fs-3">{{ announcements|length }}</strong>
+        </div>
+    </div>
+</div>
+<div class="d-flex justify-content-end mb-4">
+    <a class="btn btn-primary" href="{% url 'communications:create' school.id %}">Publish announcement</a>
+</div>
+<div class="card p-4">
+    <h3 class="h5 mb-3">Recent announcements</h3>
+    {% for announcement in announcements %}
+        <article class="border-bottom py-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div>
+                    <h4 class="h6 mb-1">{{ announcement.title }}</h4>
+                    <p class="small text-muted mb-2">
+                        {{ announcement.created_at|date:"M j, Y · g:i a" }}
+                        {% if announcement.created_by %} · {{ announcement.created_by.get_full_name|default:announcement.created_by.username }}{% endif %}
+                    </p>
+                    <p class="mb-2">{{ announcement.message|linebreaksbr }}</p>
+                    {% if announcement.is_published %}
+                        <span class="badge text-bg-success">Published</span>
+                    {% else %}
+                        <span class="badge text-bg-secondary">Archived</span>
+                    {% endif %}
+                </div>
+                <form method="post" action="{% url 'communications:toggle' school.id announcement.id %}">
+                    {% csrf_token %}
+                    <button class="btn btn-outline-secondary btn-sm" type="submit">
+                        {% if announcement.is_published %}Archive{% else %}Publish{% endif %}
+                    </button>
+                </form>
+            </div>
+        </article>
+    {% empty %}
+        <p class="text-center text-muted py-4 mb-0">No announcements yet. Publish a notice for linked families.</p>
+    {% endfor %}
+</div>
+{% endblock %}

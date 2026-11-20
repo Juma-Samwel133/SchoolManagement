@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Application status · {{ application.school.name }}{% endblock %}
+{% block content %}
+<div class="card p-4 mx-auto" style="max-width: 720px;">
+    <p class="text-uppercase text-muted small mb-1">Admission application</p>
+    <h2>{{ application.school.name }}</h2>
+    <p class="mb-1">Reference</p>
+    <p class="font-monospace user-select-all">{{ application.reference }}</p>
+    <p class="mb-1">Status</p>
+    <p><span class="badge text-bg-primary">{{ application.get_status_display }}</span></p>
+    {% if application.status == "accepted" %}
+        <p>Your application has been accepted. Contact the school office using the details published on its official channels to complete any remaining steps.</p>
+    {% elif application.status == "rejected" %}
+        <p>The school has completed its review. Contact the school office if you need more information.</p>
+    {% else %}
+        <p>Your application has been received. Keep this reference and return to this page to check for updates.</p>
+    {% endif %}
+    <a class="btn btn-outline-primary" href="{% url 'students:admission-apply' application.school.id %}">Return to application form</a>
+</div>
+{% endblock %}

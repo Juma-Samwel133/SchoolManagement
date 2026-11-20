@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% block title %}Academic analytics · {{ school.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">Academic analytics</p>
+        <h2 class="mb-1">{{ school.name }}</h2>
+        <p class="text-muted mb-0">Performance trends and comparisons use approved marks only.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'academics:workspace' school.id %}">Back to academics</a>
+</div>
+
+<div class="card p-4 mb-4">
+    <h3 class="h5">Filter results</h3>
+    <form method="get" class="row g-3 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label" for="{{ filter_form.academic_year.id_for_label }}">Academic year</label>
+            {{ filter_form.academic_year }}
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="{{ filter_form.school_class.id_for_label }}">Class</label>
+            {{ filter_form.school_class }}
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="{{ filter_form.subject.id_for_label }}">Subject</label>
+            {{ filter_form.subject }}
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="{{ filter_form.student.id_for_label }}">Student</label>
+            {{ filter_form.student }}
+        </div>
+        {% if filter_form.errors %}
+            <div class="col-12">
+                <div class="alert alert-danger mb-0" role="alert">
+                    Choose valid filters from this school's available approved results.
+                </div>
+            </div>
+        {% endif %}
+        <div class="col-12 d-flex gap-2">
+            <button class="btn btn-primary" type="submit">Apply filters</button>
+            <a class="btn btn-outline-secondary" href="{% url 'academics:analytics' school.id %}">Clear</a>
+        </div>
+    </form>
+</div>
+
+{% if filters_valid %}
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card p-3 h-100">
+                <span class="text-muted">Average performance</span>
+                <strong class="fs-3">
+                    {% if summary.average_percentage != None %}{{ summary.average_percentage|floatformat:1 }}%{% else %}—{% endif %}
+                </strong>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 h-100">
+                <span class="text-muted">Students with approved marks</span>
+                <strong class="fs-3">{{ summary.student_count }}</strong>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 h-100">
+                <span class="text-muted">Approved exams</span>
+                <strong class="fs-3">{{ summary.exam_count }}</strong>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card p-3 h-100">
+                <span class="text-muted">Approved marks</span>
+                <strong class="fs-3">{{ summary.mark_count }}</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-4 mb-4">
+        <h3 class="h5">Performance trend by term</h3>
+        {% for item in trends %}
+            <div class="mb-3">
+                <div class="d-flex justify-content-between gap-3 mb-1">
+                    <span>{{ item.exam__term__academic_year__name }} · {{ item.exam__term__name }}</span>
+                    <strong>{{ item.average_percentage|floatformat:1 }}%</strong>
+                </div>
+                <div class="progress" role="img" aria-label="{{ item.exam__term__academic_year__name }} {{ item.exam__term__name }} average {{ item.average_percentage|floatformat:1 }} percent">
+                    <div class="progress-bar bg-primary" style="width: {{ item.average_percentage }}%"></div>
+                </div>
+            </div>
+        {% empty %}
+            <p class="text-muted mb-0">No approved results match these filters.</p>
+        {% endfor %}
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card p-4 h-100">
+                <h3 class="h5">Class comparison</h3>
+                {% for item in class_comparisons %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between gap-3 mb-1">
+                            <span>{{ item.exam__school_class__name }}</span>
+                            <strong>{{ item.average_percentage|floatformat:1 }}%</strong>
+                        </div>
+                        <div class="progress" role="img" aria-label="{{ item.exam__school_class__name }} average {{ item.average_percentage|floatformat:1 }} percent">
+                            <div class="progress-bar bg-success" style="width: {{ item.average_percentage }}%"></div>
+                        </div>
+                        <small class="text-muted">{{ item.student_count }} students · {{ item.exam_count }} exams</small>
+                    </div>
+                {% empty %}
+                    <p class="text-muted mb-0">No class results to compare.</p>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card p-4 h-100">
+                <h3 class="h5">Subject comparison</h3>
+                {% for item in subject_comparisons %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between gap-3 mb-1">
+                            <span>{{ item.exam__subject__name }}</span>
+                            <strong>{{ item.average_percentage|floatformat:1 }}%</strong>
+                        </div>
+                        <div class="progress" role="img" aria-label="{{ item.exam__subject__name }} average {{ item.average_percentage|floatformat:1 }} percent">
+                            <div class="progress-bar bg-info" style="width: {{ item.average_percentage }}%"></div>
+                        </div>
+                        <small class="text-muted">{{ item.student_count }} students · {{ item.exam_count }} exams</small>
+                    </div>
+                {% empty %}
+                    <p class="text-muted mb-0">No subject results to compare.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card p-4">
+        <h3 class="h5">Student performance</h3>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr><th>Admission no.</th><th>Student</th><th>Average</th><th>Approved exams</th></tr>
+                </thead>
+                <tbody>
+                    {% for result in student_results %}
+                        <tr>
+                            <td>{{ result.student__admission_number }}</td>
+                            <td>
+                                {{ result.student__first_name }} {{ result.student__last_name }}
+                            </td>
+                            <td>{{ result.average_percentage|floatformat:1 }}%</td>
+                            <td>{{ result.exam_count }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td class="text-muted" colspan="4">No student results match these filters.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endif %}
+{% endblock %}

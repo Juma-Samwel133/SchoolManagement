@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}School events · {{ school.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">School calendar</p>
+        <h2 class="mb-1">{{ school.name }}</h2>
+        <p class="text-muted mb-0">Schedule and manage events visible to linked families.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'organizations:dashboard' %}">Back to dashboard</a>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6">
+        <div class="card p-3 h-100">
+            <div class="text-muted">Upcoming published events</div>
+            <strong class="fs-3">{{ upcoming_count }}</strong>
+        </div>
+    </div>
+    <div class="col-sm-6 d-flex align-items-stretch">
+        <a class="btn btn-primary w-100 d-flex align-items-center justify-content-center" href="{% url 'events:create' school.id %}">Schedule event</a>
+    </div>
+</div>
+<div class="card p-4">
+    <h3 class="h5 mb-3">School events</h3>
+    {% for event in events %}
+        <article class="border-bottom py-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                        <h4 class="h6 mb-0">{{ event.title }}</h4>
+                        {% if event.is_published %}<span class="badge text-bg-success">Published</span>{% else %}<span class="badge text-bg-secondary">Cancelled</span>{% endif %}
+                    </div>
+                    <p class="small text-muted mb-2">
+                        {{ event.event_date|date:"D, M j, Y" }}
+                        {% if event.starts_at %} · {{ event.starts_at|time:"g:i a" }}–{{ event.ends_at|time:"g:i a" }}{% else %} · All day{% endif %}
+                        {% if event.location %} · {{ event.location }}{% endif %}
+                    </p>
+                    {% if event.description %}<p class="mb-0">{{ event.description|linebreaksbr }}</p>{% endif %}
+                </div>
+                <form method="post" action="{% url 'events:toggle' school.id event.id %}">
+                    {% csrf_token %}
+                    <button class="btn btn-outline-secondary btn-sm" type="submit">{% if event.is_published %}Cancel event{% else %}Republish{% endif %}</button>
+                </form>
+            </div>
+        </article>
+    {% empty %}
+        <p class="text-center text-muted py-4 mb-0">No events scheduled yet.</p>
+    {% endfor %}
+</div>
+{% endblock %}

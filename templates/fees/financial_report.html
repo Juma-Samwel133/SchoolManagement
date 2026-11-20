@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Financial report · {{ school.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">Finance · KES</p>
+        <h2 class="mb-1">Financial report</h2>
+        <p class="text-muted mb-0">{{ school.name }} · collected payments and current invoice balances</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'fees:workspace' school.id %}">Back to fees</a>
+</div>
+<form method="get" class="card p-4 mb-4">
+    <div class="row g-3 align-items-end">
+        {% for field in filter_form %}
+            <div class="col-sm-6 col-lg">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+        {% endfor %}
+        <div class="col-sm-6 col-lg-auto d-flex gap-2">
+            <button class="btn btn-primary" type="submit">Run report</button>
+            <a class="btn btn-outline-secondary" href="{% url 'fees:financial-report' school.id %}">Clear</a>
+        </div>
+        {% if filter_form.non_field_errors %}
+            <div class="col-12">{% for error in filter_form.non_field_errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>
+        {% endif %}
+    </div>
+</form>
+
+{% if filters_valid %}
+    <div class="d-flex justify-content-end mb-3">
+        <a class="btn btn-outline-success" href="{% url 'fees:financial-report' school.id %}{% if report_query %}?{{ report_query }}&amp;format=csv{% else %}?format=csv{% endif %}">Export report CSV</a>
+    </div>
+    <p class="small text-muted">Payment totals use received dates and selected channels. Billed, paid, overdue, and outstanding invoice amounts show the current invoice position for the selected term and class.</p>
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3"><div class="card p-3 h-100"><span class="text-muted">Collected in period</span><strong class="fs-4">KES {{ summary.collected|floatformat:2 }}</strong><small>{{ summary.payment_count }} payments</small></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card p-3 h-100"><span class="text-muted">Currently billed</span><strong class="fs-4">KES {{ summary.billed|floatformat:2 }}</strong><small>{{ summary.invoice_count }} invoices</small></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card p-3 h-100"><span class="text-muted">Current outstanding</span><strong class="fs-4">KES {{ summary.outstanding|floatformat:2 }}</strong><small>Overdue: KES {{ summary.overdue_balance|floatformat:2 }} · {{ summary.overdue_count }} invoices</small></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card p-3 h-100"><span class="text-muted">Average payment in period</span><strong class="fs-4">KES {{ summary.average_payment|floatformat:2 }}</strong><small>Current paid: KES {{ summary.current_paid|floatformat:2 }}</small></div></div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+            <section class="card p-4 h-100">
+                <h3 class="h5">Collections by channel</h3>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Channel</th><th>Payments</th><th class="text-end">Collected</th></tr></thead>
+                        <tbody>
+                            {% for row in channel_rows %}
+                                <tr><td>{{ row.channel_label }}</td><td>{{ row.payment_count }}</td><td class="text-end">KES {{ row.amount|floatformat:2 }}</td></tr>
+                            {% empty %}
+                                <tr><td colspan="3" class="text-muted">No payments match this period.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+        <div class="col-lg-7">
+            <section class="card p-4 h-100">
+                <h3 class="h5">Balances by class</h3>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead><tr><th>Class</th><th>Invoices</th><th>Billed</th><th>Paid</th><th>Outstanding</th></tr></thead>
+                        <tbody>
+                            {% for row in class_rows %}
+                                <tr>
+                                    <td>{{ row.school_class__name }}</td><td>{{ row.invoice_count }}</td>
+                                    <td>KES {{ row.billed|floatformat:2 }}</td><td>KES {{ row.paid|floatformat:2 }}</td>
+                                    <td>KES {{ row.outstanding|floatformat:2 }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="5" class="text-muted">No invoices match these filters.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <section class="card p-4">
+        <h3 class="h5">Recent payments in period</h3>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Date</th><th>Receipt</th><th>Student</th><th>Class</th><th>Channel</th><th>Reference</th><th class="text-end">Amount</th></tr></thead>
+                <tbody>
+                    {% for payment in recent_payments %}
+                        <tr>
+                            <td>{{ payment.received_at|date:"Y-m-d H:i" }}</td>
+                            <td><a href="{% url 'fees:payment-receipt' school.id payment.id %}">{{ payment.receipt_number }}</a></td>
+                            <td>{{ payment.invoice.student.full_name }}</td>
+                            <td>{{ payment.invoice.school_class.name }}</td>
+                            <td>{{ payment.get_channel_display }}</td>
+                            <td>{{ payment.reference|default:"—" }}</td>
+                            <td class="text-end">KES {{ payment.amount|floatformat:2 }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="7" class="text-muted">No payments match this period.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endif %}
+{% endblock %}

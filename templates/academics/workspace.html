@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Academics · {{ school.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">Academic workspace</p>
+        <h2 class="mb-1">{{ school.name }}</h2>
+        <p class="text-muted mb-0">Academic years, terms, exams, and recorded marks.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'organizations:dashboard' %}">Back to dashboard</a>
+</div>
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a class="btn btn-outline-success" href="{% url 'academics:analytics' school.id %}">Academic analytics</a>
+    {% if can_manage %}
+        <a class="btn btn-primary" href="{% url 'academics:year-create' school.id %}">Add academic year</a>
+        <a class="btn btn-outline-primary" href="{% url 'academics:term-create' school.id %}">Add term</a>
+        <a class="btn btn-outline-primary" href="{% url 'academics:exam-create' school.id %}">Schedule exam</a>
+        <a class="btn btn-outline-primary" href="{% url 'academics:grade-bands' school.id %}">Configure grade bands</a>
+    {% endif %}
+</div>
+{% if can_manage %}
+<div class="card p-4 mb-4">
+    <h3 class="h5">Academic years and terms</h3>
+    {% for year in years %}
+        <div class="border-top py-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <strong>{{ year.name }}</strong>
+                    <span class="text-muted">{{ year.start_date }} – {{ year.end_date }}</span>
+                    {% if year.is_current %}<span class="badge text-bg-success">Current</span>{% endif %}
+                </div>
+                {% if can_manage and not year.is_current %}
+                    <form method="post" action="{% url 'academics:year-current' school.id year.id %}">
+                        {% csrf_token %}
+                        <button class="btn btn-sm btn-outline-success" type="submit">Set as current</button>
+                    </form>
+                {% endif %}
+            </div>
+            <ul class="mb-0 mt-2">
+                {% for term in year.terms.all %}
+                    <li>{{ term.name }}: {{ term.start_date }} – {{ term.end_date }}</li>
+                {% empty %}
+                    <li class="text-muted">No terms have been added.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% empty %}
+        <p class="text-muted mb-0">No academic years have been added yet.</p>
+    {% endfor %}
+</div>
+{% endif %}
+<div class="card p-4">
+    <h3 class="h5">Exams</h3>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Exam</th><th>Class</th><th>Subject</th><th>Term</th><th>Date</th><th></th></tr></thead>
+            <tbody>
+                {% for exam in exams %}
+                    <tr>
+                        <td>{{ exam.name }}</td>
+                        <td>{{ exam.school_class.name }}</td>
+                        <td>{{ exam.subject.name }}</td>
+                        <td>{{ exam.term.name }}</td>
+                        <td>{{ exam.scheduled_date }}</td>
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'academics:exam-detail' school.id exam.id %}">Results</a>
+                            <a class="btn btn-sm btn-outline-secondary" href="{% url 'academics:exam-report' school.id exam.id %}">Report</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="text-muted">No exams are available.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

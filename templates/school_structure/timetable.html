@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Timetable · {{ school.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">Weekly schedule</p>
+        <h2 class="mb-1">{% if can_manage %}School timetable{% else %}My teaching timetable{% endif %}</h2>
+        <p class="text-muted mb-0">{{ school.name }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if can_manage %}<a class="btn btn-primary" href="{% url 'school_structure:timetable-slot-create' school.id %}">Add lesson</a>{% endif %}
+        <a class="btn btn-outline-secondary" href="{% url 'school_structure:classes' school.id %}">Back to classes</a>
+    </div>
+</div>
+<div class="card p-4">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Day</th><th>Time</th><th>Class</th><th>Subject</th><th>Teacher</th><th>Room</th>{% if can_manage %}<th></th>{% endif %}</tr></thead>
+            <tbody>
+                {% for slot in slots %}
+                    <tr>
+                        <td>{{ slot.get_weekday_display }}</td>
+                        <td>{{ slot.starts_at|time:"H:i" }}–{{ slot.ends_at|time:"H:i" }}</td>
+                        <td>{{ slot.class_subject.school_class.name }}</td>
+                        <td>{{ slot.class_subject.subject.name }}</td>
+                        <td>{{ slot.class_subject.teacher.user.get_full_name|default:"Not assigned" }}</td>
+                        <td>{{ slot.room|default:"—" }}</td>
+                        {% if can_manage %}
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-primary" href="{% url 'school_structure:timetable-slot-edit' school.id slot.id %}">Edit</a>
+                                <form method="post" class="d-inline" action="{% url 'school_structure:timetable-slot-delete' school.id slot.id %}">
+                                    {% csrf_token %}
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button>
+                                </form>
+                            </td>
+                        {% endif %}
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="{% if can_manage %}7{% else %}6{% endif %}" class="text-muted">No timetable lessons have been scheduled.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

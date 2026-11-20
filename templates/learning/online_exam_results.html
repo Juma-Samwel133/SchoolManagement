@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}{{ exam.title }} results{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+  <a href="{% url 'learning:course-detail' school.pk exam.course.pk %}" class="btn btn-link p-0 mb-2">← Back to course</a>
+  <h1 class="mb-1">{{ exam.title }} results</h1>
+  <p class="text-muted mb-4">{{ exam.course.title }} · {{ exam.course.class_subject.school_class }}</p>
+
+  <div class="card p-4">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Student</th>
+            <th>Status</th>
+            <th>Score</th>
+            <th>Submitted</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for attempt in attempts %}
+          <tr>
+            <td>{{ attempt.student.full_name }}</td>
+            <td><span class="badge bg-success-subtle text-success-emphasis">Submitted</span></td>
+            <td>{{ attempt.score }} / {{ exam.maximum_score }}</td>
+            <td>{{ attempt.submitted_at|date:"M d, Y H:i" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-muted">No exam attempts have been submitted.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

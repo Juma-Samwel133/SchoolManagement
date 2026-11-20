@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-7">
+    <div class="card p-4">
+        <h2>{{ heading }}</h2>
+        <p class="text-muted">{{ school.name }}</p>
+        <form method="post">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                </div>
+            {% endfor %}
+            {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+            <button class="btn btn-primary" type="submit">Save</button>
+            {% if heading == 'Create class' %}<a class="btn btn-outline-secondary" href="{% url 'school_structure:classes' school.id %}">Cancel</a>
+            {% elif heading == 'Create stream' %}<a class="btn btn-outline-secondary" href="{% url 'school_structure:classes' school.id %}">Cancel</a>
+            {% else %}<a class="btn btn-outline-secondary" href="{% url 'school_structure:subjects' school.id %}">Cancel</a>{% endif %}
+        </form>
+    </div>
+</div></div>
+{% endblock %}

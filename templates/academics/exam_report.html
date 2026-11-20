@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}{{ exam.name }} report · {{ school.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 report-actions">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">{{ school.name }} · {{ exam.term.academic_year.name }} · {{ exam.term.name }}</p>
+        <h2 class="mb-1">{{ exam.name }} — {{ exam.subject.name }}</h2>
+        <p class="text-muted mb-0">{{ exam.school_class.name }} · {{ exam.scheduled_date }} · Maximum {{ exam.maximum_score }}</p>
+    </div>
+    <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="button" onclick="window.print()">Print report</button>
+        <a class="btn btn-outline-secondary" href="{% url 'academics:exam-detail' school.id exam.id %}">Back to results</a>
+    </div>
+</div>
+<div class="row g-3 mb-4 report-summary">
+    <div class="col-sm-4"><div class="card p-3"><span class="text-muted">Students</span><strong class="fs-4">{{ total_students }}</strong></div></div>
+    <div class="col-sm-4"><div class="card p-3"><span class="text-muted">Marks recorded</span><strong class="fs-4">{{ marked_count }} / {{ total_students }}</strong></div></div>
+    <div class="col-sm-4"><div class="card p-3"><span class="text-muted">Class average</span><strong class="fs-4">{% if average_percentage != None %}{{ average_percentage|floatformat:1 }}%{% else %}—{% endif %}</strong></div></div>
+</div>
+{% if grade_summary %}
+<div class="card p-4 mb-4 report-summary">
+    <h3 class="h5">Grade distribution</h3>
+    <div class="d-flex flex-wrap gap-3">
+        {% for item in grade_summary %}
+            <span><strong>{{ item.band.label }}</strong>: {{ item.count }}</span>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+<div class="card p-4 report-card">
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead><tr><th>#</th><th>Admission no.</th><th>Student</th><th>Score</th><th>Percentage</th><th>Grade</th><th>Remarks</th></tr></thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>{{ row.student.admission_number }}</td>
+                        <td>{{ row.student.full_name }}</td>
+                        {% if row.mark %}
+                            <td>{{ row.mark.score }} / {{ exam.maximum_score }}</td>
+                            <td>{{ row.percentage|floatformat:1 }}%</td>
+                            <td>{% if row.grade %}{{ row.grade.label }}{% else %}Not graded{% endif %}</td>
+                            <td>{{ row.mark.remarks|default:"—" }}</td>
+                        {% else %}
+                            <td colspan="4" class="text-muted">No mark recorded</td>
+                        {% endif %}
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7" class="text-muted">No students were enrolled in this class on the exam date.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<style>
+    @media print {
+        body { background: #fff !important; }
+        .navbar, main.container { padding: 0 !important; }
+        .navbar, .report-actions, .report-summary, .messages { display: none !important; }
+        .report-card { box-shadow: none !important; border: 1px solid #ddd !important; }
+        .container { max-width: 100% !important; }
+    }
+</style>
+{% endblock %}

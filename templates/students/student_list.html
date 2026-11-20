@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Students · {{ school.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div><h2 class="mb-1">Students</h2><p class="text-muted mb-0">{{ school.name }} · {{ students|length }} records</p></div>
+    {% if can_manage %}
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-primary" href="{% url 'students:admission-list' school.id %}">Admissions</a>
+            <a class="btn btn-outline-primary" href="{% url 'students:guardians' school.id %}">Guardians</a>
+            <a class="btn btn-primary" href="{% url 'students:create' school.id %}">Register student</a>
+        </div>
+    {% endif %}
+</div>
+<form method="get" class="card card-body mb-3">
+    <label class="form-label" for="student-search">Search by name or admission number</label>
+    <div class="d-flex gap-2">
+        <input id="student-search" name="q" value="{{ query }}" type="search" class="form-control">
+        <button class="btn btn-outline-primary" type="submit">Search</button>
+    </div>
+</form>
+<div class="card p-3">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Admission no.</th><th>Student</th><th>Class / stream</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for student in students %}
+                    {% with enrollment=student.current_enrollment %}
+                        <tr>
+                            <td>{{ student.admission_number }}</td>
+                            <td><a href="{% url 'students:detail' school.id student.id %}">{{ student.full_name }}</a></td>
+                            <td>{% if enrollment %}{{ enrollment.school_class.name }}{% if enrollment.stream %} · {{ enrollment.stream.name }}{% endif %}{% else %}<span class="text-muted">Not assigned</span>{% endif %}</td>
+                            <td>{{ student.get_status_display }}</td>
+                        </tr>
+                    {% endwith %}
+                {% empty %}
+                    <tr><td colspan="4" class="text-center text-muted py-4">No student records found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

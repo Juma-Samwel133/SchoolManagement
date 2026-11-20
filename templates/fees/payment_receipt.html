@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Receipt {{ payment.receipt_number }} · {{ school.name }}{% endblock %}
+{% block content %}
+<style>
+    @media print {
+        body { background: #fff !important; }
+        nav, footer, .no-print { display: none !important; }
+        main.container { width: 100% !important; max-width: none !important; padding: 0 !important; }
+        .card { box-shadow: none !important; border: 1px solid #bbb !important; }
+    }
+</style>
+<div class="d-flex justify-content-between align-items-center mb-4 no-print">
+    <a class="btn btn-outline-secondary" href="{% url 'fees:invoice-detail' school.id invoice.id %}">Back to invoice</a>
+    <button class="btn btn-primary" type="button" onclick="window.print()">Print / Save as PDF</button>
+</div>
+<article class="card p-4 p-md-5 mx-auto" style="max-width: 760px;">
+    <header class="text-center border-bottom pb-4 mb-4">
+        {% if school.logo %}<img src="{{ school.logo.url }}" alt="{{ school.name }} logo" style="max-height: 80px; max-width: 180px;" class="mb-2">{% endif %}
+        <h1 class="h3 mb-1">{{ school.name }}</h1>
+        <p class="text-muted mb-0">{{ school.code }}{% if school.address %} · {{ school.address }}{% endif %}</p>
+        <h2 class="h4 mt-4 mb-1">Official payment receipt</h2>
+        <strong class="text-primary">{{ payment.receipt_number }}</strong>
+    </header>
+    <dl class="row">
+        <dt class="col-sm-5">Received on</dt><dd class="col-sm-7">{{ payment.received_at|date:"j F Y, H:i" }}</dd>
+        <dt class="col-sm-5">Received from</dt><dd class="col-sm-7">{{ invoice.student.full_name }}</dd>
+        <dt class="col-sm-5">Admission number</dt><dd class="col-sm-7">{{ invoice.student.admission_number }}</dd>
+        <dt class="col-sm-5">Class</dt><dd class="col-sm-7">{{ invoice.school_class.name }}</dd>
+        <dt class="col-sm-5">Term</dt><dd class="col-sm-7">{{ invoice.term.name }} · {{ invoice.term.academic_year.name }}</dd>
+        <dt class="col-sm-5">Payment channel</dt><dd class="col-sm-7">{{ payment.get_channel_display }}</dd>
+        {% if payment.reference %}<dt class="col-sm-5">Payment reference</dt><dd class="col-sm-7">{{ payment.reference }}</dd>{% endif %}
+        <dt class="col-sm-5">Received by</dt><dd class="col-sm-7">{{ payment.received_by.get_full_name|default:payment.received_by.username|default:"School office" }}</dd>
+    </dl>
+    <div class="alert alert-success d-flex justify-content-between align-items-center">
+        <strong>Amount received</strong><strong class="fs-4">KES {{ payment.amount|floatformat:2 }}</strong>
+    </div>
+    <p class="small text-muted mt-4 mb-0">This receipt confirms a payment recorded by {{ school.name }}. Keep it for your records.</p>
+</article>
+{% endblock %}

@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+{% block title %}Fees · {{ school.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <p class="text-uppercase text-muted small mb-1">Finance workspace · KES</p>
+        <h2 class="mb-1">{{ school.name }}</h2>
+        <p class="text-muted mb-0">Manage fee schedules, invoices, and manual payments.</p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{% url 'organizations:dashboard' %}">Back to dashboard</a>
+</div>
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a class="btn btn-primary" href="{% url 'fees:item-create' school.id %}">Add class fee item</a>
+    <a class="btn btn-outline-primary" href="{% url 'fees:invoice-list' school.id %}">View all invoices</a>
+    <a class="btn btn-outline-success" href="{% url 'fees:financial-report' school.id %}">Financial reports</a>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3"><div class="card p-3 h-100"><div class="text-muted">Total invoiced</div><h3 class="mb-0">KES {{ collection_summary.billed|floatformat:2 }}</h3></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card p-3 h-100"><div class="text-muted">Payments received</div><h3 class="mb-0">KES {{ collection_summary.collected|floatformat:2 }}</h3></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card p-3 h-100"><div class="text-muted">Outstanding balance</div><h3 class="mb-0">KES {{ collection_summary.outstanding|floatformat:2 }}</h3></div></div>
+    <div class="col-sm-6 col-xl-3"><div class="card p-3 h-100"><div class="text-muted">Overdue invoices · {{ collection_summary.overdue_count }}</div><h3 class="mb-0">KES {{ collection_summary.overdue_balance|floatformat:2 }}</h3></div></div>
+</div>
+<div class="card p-4 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h3 class="h5 mb-1">Overdue fee balances</h3>
+            <p class="small text-muted mb-0">Invoices past their due date with an unpaid balance.</p>
+        </div>
+        <a href="{% url 'fees:invoice-list' school.id %}">View all invoices</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Student</th><th>Class</th><th>Term</th><th>Due date</th><th>Balance</th><th></th></tr></thead>
+            <tbody>
+                {% for invoice in overdue_invoices %}
+                    <tr>
+                        <td>{{ invoice.student.full_name }}</td>
+                        <td>{{ invoice.school_class.name }}</td>
+                        <td>{{ invoice.term.name }} · {{ invoice.term.academic_year.name }}</td>
+                        <td>{{ invoice.due_date }}</td>
+                        <td>KES {{ invoice.outstanding_balance|floatformat:2 }}</td>
+                        <td><a href="{% url 'fees:invoice-detail' school.id invoice.id %}">Open invoice</a></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6" class="text-muted">No overdue balances.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="card p-4 mb-4">
+    <h3 class="h5">Generate term invoices</h3>
+    <p class="text-muted">Invoices are created for students enrolled during the selected term. Existing invoices are not duplicated.</p>
+    <form method="post" action="{% url 'fees:invoice-generate' school.id %}" class="row g-3 align-items-end">
+        {% csrf_token %}
+        {% for field in generation_form %}
+            <div class="col-md-4">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+        {% endfor %}
+        <div class="col-md-4"><button class="btn btn-primary" type="submit">Generate invoices</button></div>
+    </form>
+</div>
+<div class="card p-4 mb-4">
+    <h3 class="h5">Fee schedule</h3>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Fee</th><th>Class</th><th>Term</th><th>Amount</th></tr></thead>
+            <tbody>
+                {% for item in fee_items %}
+                    <tr><td>{{ item.name }}</td><td>{{ item.school_class.name }}</td><td>{{ item.term.name }} · {{ item.term.academic_year.name }}</td><td>KES {{ item.amount }}</td></tr>
+                {% empty %}
+                    <tr><td colspan="4" class="text-muted">No fee items have been configured.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+<div class="card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="h5 mb-0">Recent invoices</h3>
+        <a href="{% url 'fees:invoice-list' school.id %}">View all</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead><tr><th>Student</th><th>Term</th><th>Class</th><th>Balance</th><th>Status</th></tr></thead>
+            <tbody>
+                {% for invoice in invoices %}
+                    <tr>
+                        <td><a href="{% url 'fees:invoice-detail' school.id invoice.id %}">{{ invoice.student.full_name }}</a></td>
+                        <td>{{ invoice.term.name }} · {{ invoice.term.academic_year.name }}</td>
+                        <td>{{ invoice.school_class.name }}</td>
+                        <td>KES {{ invoice.balance }}</td>
+                        <td>{{ invoice.get_status_display|default:invoice.status|title }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5" class="text-muted">No invoices have been generated.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
