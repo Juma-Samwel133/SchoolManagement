@@ -278,3 +278,5 @@ python manage.py check
 ```
 
 PostgreSQL startup and production deployment require Docker/PostgreSQL and deployment-specific secrets, respectively.
+#   s c h o o l m a n a g e m e n t s y s t e m  
+ 
